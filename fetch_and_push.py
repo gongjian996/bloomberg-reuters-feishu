@@ -70,6 +70,7 @@ def fetch_new_items(seen):
                     "source": source,
                     "title": entry.get("title", "(无标题)").strip(),
                     "link": entry.get("link", ""),
+                    "published": entry.get("published", ""),
                 })
         except Exception as e:
             print(f"[WARN] 抓取失败 {source}: {e}")
@@ -83,7 +84,22 @@ def push_feishu(items):
 
     for i in range(0, len(items), BATCH_SIZE):
         batch = items[i:i + BATCH_SIZE]
-        lines = [f"【{it['source']}】{it['title']}" for it in batch]
+        lines = []
+        for it in batch:
+            pub = it.get("published", "")
+            if pub:
+                # 把 GMT 时间转成北京时间显示
+                try:
+                    from email.utils import parsedate_to_datetime
+                    from datetime import timedelta, timezone
+                    dt = parsedate_to_datetime(pub)
+                    dt_bj = dt.astimezone(timezone(timedelta(hours=8)))
+                    pub_short = dt_bj.strftime("%m-%d %H:%M")
+                except Exception:
+                    pub_short = pub
+                lines.append(f"【{it['source']}】{it['title']}  [{pub_short}]")
+            else:
+                lines.append(f"【{it['source']}】{it['title']}")
 
         payload = {
             "msg_type": "text",
