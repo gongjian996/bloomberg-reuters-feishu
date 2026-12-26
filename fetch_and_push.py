@@ -83,7 +83,7 @@ def push_feishu(items):
 
     for i in range(0, len(items), BATCH_SIZE):
         batch = items[i:i + BATCH_SIZE]
-        lines = [f"【{it['source']}】{it['title']}\n{it['link']}" for it in batch]
+        lines = [f"【{it['source']}】{it['title']}" for it in batch]
 
         payload = {
             "msg_type": "text",
