@@ -4,6 +4,7 @@ import time
 import hashlib
 import feedparser
 import requests
+import re
 
 FEEDS = {
     # 彭博社官方源（8 个，扩大覆盖窗口）
@@ -44,8 +45,14 @@ def save_seen(seen):
         json.dump(recent, f, ensure_ascii=False)
 
 
+def normalize_title(title):
+    title = title.lower().strip()
+    title = re.sub(r"[^\w\u4e00-\u9fff]+", "", title)
+    return title
+
+
 def entry_id(source, entry):
-    raw = f"{source}|{entry.get('title', '').strip()}"
+    raw = normalize_title(entry.get("title", ""))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
