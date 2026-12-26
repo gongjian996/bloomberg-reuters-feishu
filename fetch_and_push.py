@@ -1,0 +1,96 @@
+import os
+import json
+import time
+import hashlib
+import feedparser
+import requests
+
+FEEDS = {
+    "Bloomberg Markets": "https://feeds.bloomberg.com/markets/news.rss",
+    "Bloomberg Technology": "https://feeds.bloomberg.com/technology/news.rss",
+    "Reuters (via Google News)": (
+        "https://news.google.com/rss/search?"
+        "q=when:12h+site:reuters.com&ceid=US:en&hl=en-US&gl=US"
+    ),
+}
+
+SEEN_FILE = "seen.json"
+MAX_SEEN = 500
+BATCH_SIZE = 15
+
+
+def load_seen():
+    if os.path.exists(SEEN_FILE):
+        with open(SEEN_FILE, "r", encoding="utf-8") as f:
+            return set(json.load(f))
+    return set()
+
+
+def save_seen(seen):
+    recent = list(seen)[-MAX_SEEN:]
+    with open(SEEN_FILE, "w", encoding="utf-8") as f:
+        json.dump(recent, f, ensure_ascii=False)
+
+
+def entry_id(source, entry):
+    raw = f"{source}|{entry.get('title', '').strip()}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def fetch_new_items(seen):
+    new_items = []
+    for source, url in FEEDS.items():
+        try:
+            parsed = feedparser.parse(url)
+            for entry in parsed.entries[:20]:
+                eid = entry_id(source, entry)
+                if eid in seen:
+                    continue
+                seen.add(eid)
+                new_items.append({
+                    "source": source,
+                    "title": entry.get("title", "(无标题)").strip(),
+                    "link": entry.get("link", ""),
+                })
+        except Exception as e:
+            print(f"[WARN] 抓取失败 {source}: {e}")
+    return new_items
+
+
+def push_feishu(items):
+    webhook = os.environ.get("FEISHU_WEBHOOK_URL")
+    if not webhook or not items:
+        return
+
+    for i in range(0, len(items), BATCH_SIZE):
+        batch = items[i:i + BATCH_SIZE]
+        lines = [f"【{it['source']}】{it['title']}\n{it['link']}" for it in batch]
+
+        payload = {
+            "msg_type": "text",
+            "content": {"text": "快讯\n\n" + "\n\n".join(lines)},
+        }
+
+        try:
+            r = requests.post(webhook, json=payload, timeout=15)
+            print(f"[INFO] 飞书推送第 {i // BATCH_SIZE + 1} 批: {r.status_code} {r.text[:200]}")
+        except Exception as e:
+            print(f"[ERROR] 飞书推送失败: {e}")
+
+        if i + BATCH_SIZE < len(items):
+            time.sleep(1)
+
+
+def main():
+    seen = load_seen()
+    items = fetch_new_items(seen)
+    print(f"[INFO] 新增 {len(items)} 条")
+    if items:
+        push_feishu(items)
+    else:
+        print("[INFO] 无新内容，跳过推送")
+    save_seen(seen)
+
+
+if __name__ == "__main__":
+    main()
