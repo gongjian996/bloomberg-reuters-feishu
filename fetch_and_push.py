@@ -6,8 +6,20 @@ import feedparser
 import requests
 
 FEEDS = {
+    # 彭博社官方源（8 个，扩大覆盖窗口）
+    "Bloomberg All News": "https://feeds.bloomberg.com/news.rss",
     "Bloomberg Markets": "https://feeds.bloomberg.com/markets/news.rss",
+    "Bloomberg Economics": "https://feeds.bloomberg.com/economics/news.rss",
     "Bloomberg Technology": "https://feeds.bloomberg.com/technology/news.rss",
+    "Bloomberg Politics": "https://feeds.bloomberg.com/politics/news.rss",
+    "Bloomberg Industries": "https://feeds.bloomberg.com/industries/news.rss",
+    "Bloomberg Wealth": "https://feeds.bloomberg.com/wealth/news.rss",
+    "Bloomberg Business": "https://feeds.bloomberg.com/business/news.rss",
+
+    # 第三方聚合源（每 10 分钟更新，中文标题）
+    "Bloomberg Aggregated (CN)": "https://raw.githubusercontent.com/980wl/bloomberg-rss/main/bloomberg.xml",
+
+    # 路透社（Google News 代理，现状无法改变）
     "Reuters (via Google News)": (
         "https://news.google.com/rss/search?"
         "q=when:12h+site:reuters.com&ceid=US:en&hl=en-US&gl=US"
